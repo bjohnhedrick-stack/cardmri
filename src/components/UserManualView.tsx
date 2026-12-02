@@ -22,6 +22,7 @@ import {
   Users,
 } from 'lucide-react';
 import { ADMIN_ACCOUNT_CONFIG, COLLEGE_PROGRAMS, REQUIRED_EMAIL_DOMAIN } from '../types/portal';
+import { downloadTechnicalDocs } from '../lib/techDocsDownload';
 
 export type ManualSectionId =
   | 'setup'
@@ -227,6 +228,17 @@ export function UserManualView({
   const [activeTab, setActiveTab] = useState<ManualSectionId>(defaultSection);
   const [searchQuery, setSearchQuery] = useState('');
   const [previewFailed, setPreviewFailed] = useState(false);
+  const [downloadingDocx, setDownloadingDocx] = useState(false);
+
+  const handleDownloadTechDocs = async () => {
+    if (downloadingDocx) return;
+    setDownloadingDocx(true);
+    try {
+      await downloadTechnicalDocs();
+    } finally {
+      setDownloadingDocx(false);
+    }
+  };
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -268,8 +280,8 @@ export function UserManualView({
     <div className="space-y-6">
       {/* Header */}
       <div className="portal-surface rounded-xl p-6">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="space-y-1">
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+          <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2 text-xs text-slate-500">
               <span>CARD - MRI Development Institute, Inc.</span>
               <span aria-hidden="true">·</span>
@@ -280,24 +292,25 @@ export function UserManualView({
             <h1 className="font-display text-2xl font-semibold text-slate-900 tracking-tight">
               CMDI Campus Portal User Manual
             </h1>
-            <p className="text-sm text-slate-600 max-w-2xl">
+            <p className="text-sm text-slate-600 max-w-xl">
               Step-by-step instructions for installing, running, and operating the Administrator, Staff, Teacher, and Student workspaces.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 print:hidden">
-            <a
-              href="/downloads/CMDI_Campus_Portal_Technical_Documentation.docx"
-              download="CMDI_Campus_Portal_Technical_Documentation.docx"
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0 print:hidden">
+            <button
+              type="button"
+              onClick={handleDownloadTechDocs}
+              disabled={downloadingDocx}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
             >
               <Download className="w-3.5 h-3.5 text-blue-800" />
-              <span>Download Tech Docs (.docx)</span>
-            </a>
+              <span>{downloadingDocx ? 'Preparing .docx…' : 'Download Tech Docs (.docx)'}</span>
+            </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
             >
               <Printer className="w-3.5 h-3.5 text-slate-500" />
               <span>Print / Save PDF</span>
@@ -306,7 +319,7 @@ export function UserManualView({
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-white bg-blue-800 rounded-lg hover:bg-blue-900 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-800 rounded-lg hover:bg-blue-900 transition-colors whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>{closeLabel}</span>

@@ -1242,7 +1242,7 @@ export function StudentDashboard() {
                 No active courses match your filter
               </p>
               <p className="text-xs text-slate-500 mt-1">
-                Courses created by teachers will appear here automatically.
+                Courses published by Staff or Admin will appear here automatically.
               </p>
             </div>
           ) : (

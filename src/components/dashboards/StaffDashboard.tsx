@@ -666,11 +666,22 @@ export function StaffDashboard() {
     const demoTeacherPrivate = isDemoSession
       ? getDemoStoreSnapshot().privateDetails?.[resolvedTeacherId]
       : undefined;
+    const isSafePhotoDataUrl = (val?: string): val is string =>
+      typeof val === 'string' &&
+      val.length > 0 &&
+      val.length <= VALIDATION_LIMITS.PHOTO_DATA_URL_MAX &&
+      /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(val);
+
     const teacherCardFields = {
       ...(assignedTeacher?.teacherInfo
-        ? { teacherInfo: assignedTeacher.teacherInfo }
+        ? {
+            teacherInfo: sanitizeBoundedText(
+              assignedTeacher.teacherInfo,
+              VALIDATION_LIMITS.TEACHER_INFO_MAX
+            ),
+          }
         : {}),
-      ...(assignedTeacher?.photoDataUrl
+      ...(isSafePhotoDataUrl(assignedTeacher?.photoDataUrl)
         ? { teacherPhoto: assignedTeacher.photoDataUrl }
         : {}),
       ...(demoTeacherPrivate?.personalGmail
@@ -811,9 +822,14 @@ export function StaffDashboard() {
                 VALIDATION_LIMITS.DEPARTMENT_MAX
               ),
               ...(student.studentInfo !== undefined
-                ? { studentInfo: student.studentInfo }
+                ? {
+                    studentInfo: sanitizeBoundedText(
+                      student.studentInfo,
+                      VALIDATION_LIMITS.STUDENT_INFO_MAX
+                    ),
+                  }
                 : {}),
-              ...(student.photoDataUrl !== undefined
+              ...(isSafePhotoDataUrl(student.photoDataUrl)
                 ? { studentPhoto: student.photoDataUrl }
                 : {}),
               teacherId: resolvedTeacherId,
@@ -836,6 +852,11 @@ export function StaffDashboard() {
         setShowScheduleForm(false);
         setEditingCourseId(null);
       } catch (err) {
+        setScheduleError(
+          err instanceof Error
+            ? `Failed to update schedule: ${err.message}`
+            : 'Failed to update schedule.'
+        );
         handleFirestoreError(err, OperationType.UPDATE, `courses/${editingCourseId}`);
       } finally {
         setSavingSchedule(false);
@@ -917,9 +938,14 @@ export function StaffDashboard() {
             VALIDATION_LIMITS.DEPARTMENT_MAX
           ),
           ...(student.studentInfo !== undefined
-            ? { studentInfo: student.studentInfo }
+            ? {
+                studentInfo: sanitizeBoundedText(
+                  student.studentInfo,
+                  VALIDATION_LIMITS.STUDENT_INFO_MAX
+                ),
+              }
             : {}),
-          ...(student.photoDataUrl !== undefined
+          ...(isSafePhotoDataUrl(student.photoDataUrl)
             ? { studentPhoto: student.photoDataUrl }
             : {}),
           teacherId: resolvedTeacherId,
@@ -933,6 +959,11 @@ export function StaffDashboard() {
       await batch.commit();
       setShowScheduleForm(false);
     } catch (err) {
+      setScheduleError(
+        err instanceof Error
+          ? `Failed to publish schedule: ${err.message}`
+          : 'Failed to publish schedule.'
+      );
       handleFirestoreError(err, OperationType.CREATE, `courses/${id}`);
     } finally {
       setSavingSchedule(false);

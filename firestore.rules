@@ -61,19 +61,29 @@ service cloud.firestore {
     function isStaff() {
       let inviteId = emailToInviteId(request.auth.token.email);
       let invitePath = /databases/$(database)/documents/roleInvites/$(inviteId);
-      return isVerifiedUser() &&
-        isValidId(inviteId) &&
-        exists(invitePath) &&
-        get(invitePath).data.accountType == 'staff';
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      return isVerifiedUser() && (
+        (isValidId(inviteId) &&
+          exists(invitePath) &&
+          get(invitePath).data.accountType == 'staff') ||
+        (exists(userPath) &&
+          get(userPath).data.accountType == 'staff' &&
+          get(userPath).data.status == 'active')
+      );
     }
 
     function isTeacher() {
       let inviteId = emailToInviteId(request.auth.token.email);
       let invitePath = /databases/$(database)/documents/roleInvites/$(inviteId);
-      return isVerifiedUser() &&
-        isValidId(inviteId) &&
-        exists(invitePath) &&
-        get(invitePath).data.accountType == 'teacher';
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      return isVerifiedUser() && (
+        (isValidId(inviteId) &&
+          exists(invitePath) &&
+          get(invitePath).data.accountType == 'teacher') ||
+        (exists(userPath) &&
+          get(userPath).data.accountType == 'teacher' &&
+          get(userPath).data.status == 'active')
+      );
     }
 
     function isStudent() {
@@ -473,8 +483,8 @@ service cloud.firestore {
         isVerifiedUser() &&
         isValidEnrollment(incoming()) &&
         incoming().id == enrollmentId &&
-        exists(/databases/$(database)/documents/courses/$(incoming().courseId)) &&
-        get(/databases/$(database)/documents/courses/$(incoming().courseId)).data.teacherId == incoming().teacherId &&
+        existsAfter(/databases/$(database)/documents/courses/$(incoming().courseId)) &&
+        getAfter(/databases/$(database)/documents/courses/$(incoming().courseId)).data.teacherId == incoming().teacherId &&
         (
           (incoming().studentId == request.auth.uid &&
             incoming().status == 'pending' &&
