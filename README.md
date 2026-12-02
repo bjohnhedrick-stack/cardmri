@@ -34,22 +34,20 @@ The **CMDI Campus Portal** streamlines academic scheduling, student enrollment, 
 ---
 
 ## Product Facts & Engineering Highlights
-- **Four Role-Guarded Workspaces:** Enforces strict institutional domain checks (`@cmdi.edu.ph`) with dedicated hash routes (`#/dashboard/admin`, `#/dashboard/staff`, `#/dashboard/teacher`, `#/dashboard/student`), Admin-provisioned Staff/Teacher invitations, and Student self-registration.
-- **Hardened Cloud Firestore Rules:** Secures 10 Firestore collections and subcollections with schema allowlists, bounded string/integer validation, server-side timestamps, and isolated PII storage (`users/{uid}/private/info`) restricted to the account owner and Administrators.
-- **75-Room Interactive Weekly Timetable:** Schedules classes across **5 campus buildings** (`Building 1`–`Building 5`, 15 rooms each) over a **Monday–Sunday**, 30-minute interval grid (`7:00 AM – 7:30 PM`) with automated room and instructor double-booking detection.
-- **High-Scale Bulk CSV Import & Export:** Features an RFC-4180 CSV parser and two-phase chunked Firestore batch writer (`400` operations/batch) capable of importing **1,000+ student records** and **1,000+ teacher records**, paired with paginated Admin directory tables and one-click CSV exports.
-- **On-Device Media Compression:** Compresses profile photos and scholarship document attachments client-side via HTML5 Canvas (`<= 32 KB` payload ceiling) to eliminate external storage costs while keeping Firestore documents fast.
-- **Integrated Interactive User Manual:** Ships with a searchable, 7-chapter in-app User Manual accessible both before sign-in and from every role's navigation sidebar, complete with print/PDF export support.
+- **12 Protected Firestore Paths:** Enforces strict schema allowlists, bounded field sizes, server-side timestamps, and isolated PII storage (`users/{uid}/private/info` restricted to account owners and Administrators) across 11 root collections and 1 private subcollection.
+- **75-Room Scheduling Capacity:** Models 5 campus buildings (`Building 1`–`Building 5`, 15 rooms each) across a 7-day (`Monday–Sunday`), 30-minute grid (`7:00 AM – 7:30 PM`) with automated room and instructor conflict detection.
+- **High-Scale Bulk CSV Engine:** Parses RFC-4180 CSVs and executes two-phase chunked Firestore `writeBatch` commits (`400` operations/batch) to import **1,000+ student** and **1,000+ teacher** records with paginated directory views.
+- **Zero-Cost On-Device Compression:** Resizes and compresses avatars and scholarship attachments client-side via HTML5 Canvas (`<= 32 KB` base64 budget) to eliminate external object storage overhead.
+- **Strict Institutional Identity:** Restricts portal accounts to `@cmdi.edu.ph` emails with dedicated role routes (`#/dashboard/admin`, `#/dashboard/staff`, `#/dashboard/teacher`, `#/dashboard/student`) and a built-in offline `localStorage` fallback.
 
 ---
 
 ## Key Features
-- **Accounts, Invitations & CSV Import (`AdminDashboard` & `AdminCsvImportModal`):** Provision Staff/Teacher accounts, manage user roles and statuses, download 1,000-row sample Student/Teacher CSVs, and bulk import rosters into Cloud Firestore.
-- **Weekly Schedule Board (`WeeklyScheduleBoard`):** Conflict-aware timetable visualization across all six CMDI college programs.
-- **Annual Attendance Calendar (`AnnualAttendanceCalendar`):** January–December attendance tracking filterable by academic year and course, plus one-click `Mark All Present` batch recording for faculty.
-- **Grades, Term GPA & Teacher Evaluations (`TeacherRatingStars`):** Real-time grade updates, 4.0-scale Term GPA calculation, and enrollment-verified 5-criteria teacher ratings.
-- **Scholarships & Campus Operations (`StaffDashboard` & `StudentDashboard`):** End-to-end scholarship applications with requirement attachments and Registrar/Facilities/IT work-order tracking queues.
-- **CSV Reporting (`exportUtils`):** RFC-4180 compliant UTF-8 CSV exports for attendance logs, gradebooks, and student academic records.
+- **Administrator Console (`AdminDashboard` & `AdminCsvImportModal`):** Provision Staff/Teacher accounts, manage user roles and statuses, publish campus-wide or role-targeted announcements, edit course schedules, download 1,000-row Student/Teacher CSVs, and bulk import rosters.
+- **Operations & Scholarships (`StaffDashboard`):** Create courses, assign students, review scholarship applications with uploaded requirement attachments, and resolve Facilities, Admissions, IT Support, and Registrar work orders.
+- **Faculty Workbench (`TeacherDashboard` & `AnnualAttendanceCalendar`):** Approve enrollment requests, update student grades, record daily attendance (including one-click `Mark All Present`), view student rating summaries, and export attendance/grade CSVs.
+- **Student Portal (`StudentDashboard` & `TeacherRatingStars`):** Browse and enroll in subjects, track live Term GPA (4.0 scale) and Jan–Dec attendance calendars, apply for scholarships, and submit 5-criteria teacher evaluations.
+- **Interactive Weekly Schedule & User Manual (`WeeklyScheduleBoard` & `UserManualView`):** View filterable Monday–Sunday class timetables and access a searchable, 7-chapter in-app User Manual (with Print / Save PDF) before login or from any dashboard sidebar.
 
 ---
 
@@ -60,6 +58,42 @@ The **CMDI Campus Portal** streamlines academic scheduling, student enrollment, 
 - `BSAIS` — BS in Accounting Information System
 - `BSTM` — BS in Tourism Management
 - `BSE` — BS in Entrepreneurship
+
+---
+
+## Project Structure
+
+```text
+cardmri/
+├── firestore.rules               # Hardened security rules across 12 Firestore paths
+├── firebase-blueprint.json       # Canonical entity schemas & collection definitions
+├── eslint.config.mjs             # Security rules audit configuration
+├── index.html                    # Entry HTML & Google Fonts (Manrope, DM Sans, IBM Plex Mono)
+└── src/
+    ├── App.tsx                   # Role-guarded hash router & dashboard entry
+    ├── context/AuthContext.tsx   # Firebase Auth + @cmdi.edu.ph role provisioning state
+    ├── types/portal.ts           # Domain types, validation bounds, GPA & conflict algorithms
+    ├── lib/
+    │   ├── firebase.ts           # Firestore/Auth initialization & secondary user provisioner
+    │   ├── csvImport.ts          # RFC-4180 CSV validation & batch import planner
+    │   ├── csvTemplates.ts       # 1,000-row student & teacher CSV generators
+    │   ├── exportUtils.ts        # RFC-4180 CSV parser & UTF-8 BOM exporter
+    │   ├── imageUtils.ts         # HTML5 Canvas image compression (<= 32 KB)
+    │   └── demoStore.ts          # LocalStorage workspace fallback
+    └── components/
+        ├── AuthPortal.tsx        # Sign-in/sign-up portal + pre-login User Manual modal
+        ├── DashboardShell.tsx    # Shared responsive sidebar, profile photo editor & manual view
+        ├── WeeklyScheduleBoard.tsx
+        ├── AnnualAttendanceCalendar.tsx
+        ├── TeacherRatingStars.tsx
+        ├── UserManualView.tsx    # Searchable 7-chapter interactive guide
+        └── dashboards/
+            ├── AdminDashboard.tsx
+            ├── AdminCsvImportModal.tsx
+            ├── StaffDashboard.tsx
+            ├── TeacherDashboard.tsx
+            └── StudentDashboard.tsx
+```
 
 ---
 
