@@ -97,11 +97,27 @@ cardmri/
 
 ---
 
-## Data Structures & Algorithms Used
-- **Hash Maps & Sets (`Map<K, V>` / `Set<T>`):** $O(1)$ average-time indexing for user directories, course-to-schedule lookups, enrollment/scholarship relational joins, and per-date attendance bucketing (`WeeklyScheduleBoard.tsx`, `AnnualAttendanceCalendar.tsx`, `StudentDashboard.tsx`, `TeacherDashboard.tsx`, `StaffDashboard.tsx`).
-- **Sweep-Line Interval Merging (`buildDayScheduleMap`):** Sorts daily timetable slots in $O(k \log k)$ and merges overlapping blocks in $O(k)$ so multi-class intervals render cleanly in the weekly grid without cell collisions.
-- **Half-Open Interval Overlap Detection (`findCourseScheduleConflicts`):** Checks `[startMin, endMin)` intersections against active room and teacher schedules to prevent classroom double-booking before publication.
-- **Single-Pass Aggregations & Compression:** Linear $O(n)$ calculations for Term GPA (`computeStudentGpa`), weighted attendance (`computeAttendancePct`), 5-criteria evaluation summaries (`summarizeTeacherRatings`), and bounded canvas image compression (`imageUtils.ts`).
+## How We Built the Portal
+1. **Schema-First Modeling (`firebase-blueprint.json` & `src/types/portal.ts`):** Defined canonical TypeScript interfaces and synchronized field-length/regex validation constants (`VALIDATION_LIMITS`) across all entities (users, private PII, role invites, courses, enrollments, attendance records, tasks, announcements, scholarships, and teacher ratings).
+2. **Zero-Trust Security Layer (`firestore.rules` & `eslint.config.mjs`):** Authored role-gated Firestore rules protecting 12 collection/subcollection paths—isolating PII in `/users/{uid}/private/info`, enforcing `@cmdi.edu.ph` authentication, enforcing `status` query filters on collection reads, and auditing rules with `@firebase/eslint-plugin-security-rules`.
+3. **Authentication & Shared Layout (`AuthContext.tsx`, `AuthPortal.tsx`, `DashboardShell.tsx`):** Implemented Google Sign-In and Email/Password authentication with automatic role routing (`#/dashboard/admin`, `staff`, `teacher`, `student`), secondary Firebase app provisioning so Admins can create Staff/Teacher accounts without signing themselves out, and a localStorage offline fallback (`demoStore.ts`).
+4. **Role-Specific Workbenches (`src/components/dashboards/`):** Built dedicated interfaces for Admin, Staff, Teacher, and Student workflows sharing reusable schedule boards (`WeeklyScheduleBoard.tsx`), attendance matrices (`AnnualAttendanceCalendar.tsx`), star ratings (`TeacherRatingStars.tsx`), and an interactive 7-chapter User Manual (`UserManualView.tsx`).
+5. **High-Scale CSV & On-Device Media Engines (`csvImport.ts`, `exportUtils.ts`, `imageUtils.ts`):** Built an RFC-4180 CSV parser/exporter, a two-phase chunked Firestore batch importer for 1,000+ student and teacher records, and HTML5 Canvas compression to keep uploads within Firestore's document limits.
+6. **Testing & Build Verification:** Validated TypeScript types (`tsc --noEmit`), production bundling (`vite build`), Firestore security rules (`eslint firestore.rules`), and 1,000-row dataset parsing.
+
+---
+
+## Core Functions & Algorithms Used
+
+| Function / Module | Algorithm / Data Structure | Complexity & Purpose |
+| :--- | :--- | :--- |
+| **`buildDayScheduleMap`** (`WeeklyScheduleBoard.tsx`) | **Sweep-Line Interval Merging** + `Map<number, DayCellEntry>` | Sorts daily 30-minute class intervals in $O(k \log k)$ and merges overlaps in $O(k)$ so multi-class slots render cleanly without grid collisions across 7 days. |
+| **`findCourseScheduleConflicts`** (`src/types/portal.ts`) | **Half-Open Interval Intersection** (`[startMin, endMin)`) | Scans active courses in $O(n \cdot d)$ (`startA < endB && startB < endA`) to flag Building/Room and Teacher double-bookings before saving. |
+| **`parseCsv` & `buildCsvImportPlan`** (`exportUtils.ts`, `csvImport.ts`) | **RFC-4180 Finite-State Parser** + `Map<K, V>` Deduplication | Parses quoted commas, escaped `""`, CRLF/LF, and UTF-8 BOM in $O(c)$ character time, normalizing courses, users, enrollments, invites, and scholarships with $O(1)$ map lookups. |
+| **`commitBatchedOperations`** (`AdminCsvImportModal.tsx`) | **Two-Phase Chunked Batching** (`CHUNK_SIZE = 400`) | Commits users/courses/invites in Phase 1 before enrollments in Phase 2 so Firestore `exists(/courses/{id})` checks pass and 1,000+ records stay under Firestore's 500-write batch limit. |
+| **`computeStudentGpa`, `computeAttendancePct`, `summarizeTeacherRatings`** (`src/types/portal.ts`) | **Single-Pass Linear Aggregation** | Computes 4.0-scale Term GPA, weighted attendance percentages (`present=1.0`, `late=0.5`, `absent=0`), and 5-criteria rating averages in $O(n)$ time. |
+| **`compressProfileImage` & `compressDocumentImage`** (`imageUtils.ts`) | **Multi-Pass Iterative Downscaling** (HTML5 Canvas) | Steps down dimensions and JPEG quality until base64 payloads fit strictly under `32 KB` (`VALIDATION_LIMITS.PHOTO_DATA_URL_MAX`). |
+| **Directory & Calendar Bucketing** (`AnnualAttendanceCalendar.tsx`, Dashboards) | **Hash Maps & Sets (`Map` / `Set`)** | $O(1)$ average-time joins for student rosters, per-date attendance cells (`YYYY-MM-DD`), and scholarship application status lookups. |
 
 ---
 
@@ -137,6 +153,33 @@ cardmri/
    npm run dev
    ```
    Open `http://localhost:3000` in your browser.
+
+---
+
+## How to Use the Portal
+
+1. **Sign In or Register (`@cmdi.edu.ph` Required)**
+   - **Students:** Click **Create Account** on the login page (or **Continue with Google** using an `@cmdi.edu.ph` email) and select your college program.
+   - **Admin:** Sign in with the primary administrator account (`admin@cmdi.edu.ph`).
+   - **Staff & Teachers:** Wait for the Admin to issue your `@cmdi.edu.ph` account/invite first, then sign in directly to land on your assigned workspace.
+
+2. **Administrator Console (`#/dashboard/admin`)**
+   - **Provision Staff/Teachers:** Open **Accounts & Roles** → **Create Staff / Teacher** to create faculty or staff credentials.
+   - **Bulk Import 1,000+ Records:** Click **Upload CSV** in the top header (or under **Courses & Tasks**). You can download **`1k Students CSV`** or **`1k Teachers CSV`** directly inside the modal, upload/drop a `.csv` file, preview parsed rows, and click **Import** to write in batches to Cloud Firestore.
+   - **Announcements & Course Edits:** Publish campus-wide or role-targeted notices and edit course schedules with live conflict warnings.
+
+3. **Staff & Registrar Operations (`#/dashboard/staff`)**
+   - **Room & Class Schedules:** Create college courses assigned to a Teacher, Building (`Building 1–5`), Room (`Room 1–15`), weekday slots, and enrolled students.
+   - **Scholarships & Tickets:** Post open scholarship programs, inspect student-uploaded requirement proofs, update approval statuses, and track Facilities/Admissions/IT/Registrar tickets.
+
+4. **Teacher Workbench (`#/dashboard/teacher`)**
+   - **Weekly Schedule & Roster:** View your Monday–Sunday timetable, approve pending student enrollments, and update final grades.
+   - **Daily Subject Attendance:** Select a subject and date, mark statuses (`Present`, `Late`, `Absent`) or click **Mark All Present**, and export attendance/grade CSVs.
+
+5. **Student Portal (`#/dashboard/student`)**
+   - **Enroll & Track Academics:** Request enrollment in **Course Catalog**, view your live **Term GPA** and **Weekly Schedule**, and inspect your **Jan–Dec Attendance Calendar**.
+   - **Scholarships & Ratings:** Upload compressed requirement documents to apply for scholarships and submit 5-criteria evaluations for active/completed courses.
+   - **User Manual & Tech Docs:** Click **User Manual** in the login header or sidebar anytime for the 7-chapter interactive guide, printable PDF export, or **Download Tech Docs (.docx)**.
 
 ---
 

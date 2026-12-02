@@ -7,7 +7,9 @@ import {
   type DocumentSnapshot,
   getDoc,
   getDocs,
+  query,
   serverTimestamp,
+  where,
   writeBatch,
 } from 'firebase/firestore';
 import {
@@ -249,7 +251,12 @@ export function AdminCsvImportModal({
       if (isBootstrappedAdmin) {
         const [schSnap, enrSnap] = await Promise.all([
           plan.scholarships.length > 0
-            ? getDocs(collection(db, 'scholarships'))
+            ? getDocs(
+                query(
+                  collection(db, 'scholarships'),
+                  where('status', 'in', ['open', 'closed'])
+                )
+              )
             : Promise.resolve(null),
           plan.enrollments.length > 0
             ? getDocs(collection(db, 'enrollments'))

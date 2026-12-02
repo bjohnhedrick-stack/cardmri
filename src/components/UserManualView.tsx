@@ -8,6 +8,7 @@ import {
   Check,
   ClipboardCheck,
   Copy,
+  Download,
   FileSpreadsheet,
   GraduationCap,
   HelpCircle,
@@ -285,6 +286,14 @@ export function UserManualView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 print:hidden">
+            <a
+              href="/downloads/CMDI_Campus_Portal_Technical_Documentation.docx"
+              download="CMDI_Campus_Portal_Technical_Documentation.docx"
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+            >
+              <Download className="w-3.5 h-3.5 text-blue-800" />
+              <span>Download Tech Docs (.docx)</span>
+            </a>
             <button
               type="button"
               onClick={() => window.print()}

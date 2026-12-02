@@ -864,6 +864,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const ownedCoursesSnap = await getDocs(
               query(
                 collection(db, 'courses'),
+                where('status', 'in', ['active', 'archived']),
                 where('teacherId', '==', profile.uid)
               )
             );

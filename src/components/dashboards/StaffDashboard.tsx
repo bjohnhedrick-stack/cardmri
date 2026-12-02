@@ -270,7 +270,7 @@ export function StaffDashboard() {
     );
 
     const unsubScholarships = onSnapshot(
-      collection(db, 'scholarships'),
+      query(collection(db, 'scholarships'), where('status', 'in', ['open', 'closed'])),
       (snap) => {
         setScholarships(snap.docs.map((d) => d.data() as Scholarship));
       },
