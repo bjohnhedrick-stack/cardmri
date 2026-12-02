@@ -69,6 +69,9 @@ cardmri/
 ├── firebase-blueprint.json       # Canonical entity schemas & collection definitions
 ├── eslint.config.mjs             # Security rules audit configuration
 ├── index.html                    # Entry HTML & Google Fonts (Manrope, DM Sans, IBM Plex Mono)
+├── public/
+│   └── downloads/
+│       └── CMDI_Campus_Portal_Technical_Documentation.docx
 └── src/
     ├── App.tsx                   # Role-guarded hash router & dashboard entry
     ├── context/AuthContext.tsx   # Firebase Auth + @cmdi.edu.ph role provisioning state
