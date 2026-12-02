@@ -24,6 +24,7 @@ import {
   Plus,
   Search,
   Trash2,
+  Upload,
   UserPlus,
   Users,
 } from 'lucide-react';
@@ -72,6 +73,7 @@ import {
 } from '../../types/portal';
 import { DashboardShell, type NavSection } from '../DashboardShell';
 import { WeeklyScheduleBoard } from '../WeeklyScheduleBoard';
+import { AdminCsvImportModal } from './AdminCsvImportModal';
 
 const NAV_SECTIONS: NavSection[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -129,6 +131,11 @@ export function AdminDashboard() {
   const [savingCourseEdit, setSavingCourseEdit] = useState(false);
   const [courseEditError, setCourseEditError] = useState<string | null>(null);
   const [allowEditConflictOverride, setAllowEditConflictOverride] = useState(false);
+  const [showCsvImportModal, setShowCsvImportModal] = useState(false);
+  const [usersPage, setUsersPage] = useState(1);
+  const [invitesPage, setInvitesPage] = useState(1);
+
+  const DIRECTORY_PAGE_SIZE = 25;
 
   const hasElevatedDirectoryAccess = isBootstrappedAdmin || isGrantedAdmin;
 
@@ -239,6 +246,32 @@ export function AdminDashboard() {
       return matchesRole && matchesQuery;
     });
   }, [users, roleFilter, userSearch]);
+
+  useEffect(() => {
+    setUsersPage(1);
+  }, [roleFilter, userSearch]);
+
+  const totalUserPages = Math.max(1, Math.ceil(filteredUsers.length / DIRECTORY_PAGE_SIZE));
+  const safeUsersPage = Math.min(usersPage, totalUserPages);
+  const pagedUsers = useMemo(
+    () =>
+      filteredUsers.slice(
+        (safeUsersPage - 1) * DIRECTORY_PAGE_SIZE,
+        safeUsersPage * DIRECTORY_PAGE_SIZE
+      ),
+    [filteredUsers, safeUsersPage]
+  );
+
+  const totalInvitePages = Math.max(1, Math.ceil(invites.length / DIRECTORY_PAGE_SIZE));
+  const safeInvitesPage = Math.min(invitesPage, totalInvitePages);
+  const pagedInvites = useMemo(
+    () =>
+      invites.slice(
+        (safeInvitesPage - 1) * DIRECTORY_PAGE_SIZE,
+        safeInvitesPage * DIRECTORY_PAGE_SIZE
+      ),
+    [invites, safeInvitesPage]
+  );
 
   const handleCreateStaffOrTeacher = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -728,11 +761,21 @@ export function AdminDashboard() {
             Signed in as {profile.displayName} · {profile.department}
           </p>
         </div>
-        {!hasElevatedDirectoryAccess && (
-          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-2">
-            Scoped admin view: cross-campus account provisioning is restricted to the primary administrator account.
-          </p>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {!hasElevatedDirectoryAccess && (
+            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-2">
+              Scoped admin view: cross-campus account provisioning is restricted to the primary administrator account.
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowCsvImportModal(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0 shadow-xs"
+          >
+            <Upload className="w-3.5 h-3.5 text-blue-800" />
+            Upload CSV
+          </button>
+        </div>
       </div>
 
       {/* KPI Strip */}
@@ -991,7 +1034,7 @@ export function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
-                  {filteredUsers.map((u) => (
+                  {pagedUsers.map((u) => (
                     <tr key={u.uid} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3 px-6 font-medium text-slate-900">
                         {u.displayName}
@@ -1051,6 +1094,36 @@ export function AdminDashboard() {
                   ))}
                 </tbody>
               </table>
+              {filteredUsers.length > DIRECTORY_PAGE_SIZE && (
+                <div className="px-6 py-3 border-t border-slate-200 bg-slate-50/60 flex items-center justify-between gap-3 text-xs text-slate-600">
+                  <span className="font-mono-tabular">
+                    Showing {(safeUsersPage - 1) * DIRECTORY_PAGE_SIZE + 1}–
+                    {Math.min(safeUsersPage * DIRECTORY_PAGE_SIZE, filteredUsers.length)} of{' '}
+                    {filteredUsers.length.toLocaleString()} accounts
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={safeUsersPage <= 1}
+                      onClick={() => setUsersPage((p) => Math.max(1, p - 1))}
+                      className="px-2.5 py-1 bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      Previous
+                    </button>
+                    <span className="font-mono-tabular">
+                      Page {safeUsersPage} / {totalUserPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={safeUsersPage >= totalUserPages}
+                      onClick={() => setUsersPage((p) => Math.min(totalUserPages, p + 1))}
+                      className="px-2.5 py-1 bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1062,7 +1135,7 @@ export function AdminDashboard() {
                   Admin-Provisioned Staff & Teacher Invitations
                 </span>
                 <span className="font-mono-tabular text-xs text-slate-500">
-                  {invites.length} total
+                  {invites.length.toLocaleString()} total
                 </span>
               </div>
               <div className="overflow-x-auto">
@@ -1078,7 +1151,7 @@ export function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-sm">
-                    {invites.map((inv) => (
+                    {pagedInvites.map((inv) => (
                       <tr key={inv.id} className="hover:bg-slate-50/60">
                         <td className="py-2.5 px-6 font-medium text-slate-900">
                           {inv.displayName}
@@ -1115,6 +1188,36 @@ export function AdminDashboard() {
                     ))}
                   </tbody>
                 </table>
+                {invites.length > DIRECTORY_PAGE_SIZE && (
+                  <div className="px-6 py-3 border-t border-slate-200 bg-slate-50/60 flex items-center justify-between gap-3 text-xs text-slate-600">
+                    <span className="font-mono-tabular">
+                      Showing {(safeInvitesPage - 1) * DIRECTORY_PAGE_SIZE + 1}–
+                      {Math.min(safeInvitesPage * DIRECTORY_PAGE_SIZE, invites.length)} of{' '}
+                      {invites.length.toLocaleString()} invitations
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={safeInvitesPage <= 1}
+                        onClick={() => setInvitesPage((p) => Math.max(1, p - 1))}
+                        className="px-2.5 py-1 bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50"
+                      >
+                        Previous
+                      </button>
+                      <span className="font-mono-tabular">
+                        Page {safeInvitesPage} / {totalInvitePages}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={safeInvitesPage >= totalInvitePages}
+                        onClick={() => setInvitesPage((p) => Math.min(totalInvitePages, p + 1))}
+                        className="px-2.5 py-1 bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -1281,16 +1384,26 @@ export function AdminDashboard() {
 
           <section className="grid lg:grid-cols-2 gap-6">
             <div className="bg-white border border-slate-200 rounded-xl">
-              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-slate-500" />
                   <h2 className="font-display text-base font-semibold text-slate-900">
                     College Course Catalog Overview
                   </h2>
                 </div>
-                <span className="font-mono-tabular text-xs text-slate-500">
-                  {courses.length} courses
-                </span>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="font-mono-tabular text-xs text-slate-500">
+                    {courses.length} courses
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowCsvImportModal(true)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-blue-800 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors whitespace-nowrap"
+                  >
+                    <Upload className="w-3 h-3" />
+                    Upload CSV
+                  </button>
+                </div>
               </div>
 
               {editingCourseId && (
@@ -1615,6 +1728,18 @@ export function AdminDashboard() {
           </section>
         </div>
       )}
+
+      <AdminCsvImportModal
+        open={showCsvImportModal}
+        onClose={() => setShowCsvImportModal(false)}
+        profile={profile}
+        isDemoSession={isDemoSession}
+        isBootstrappedAdmin={isBootstrappedAdmin}
+        allowInvites={hasElevatedDirectoryAccess}
+        existingCourses={courses}
+        existingUsers={users}
+        existingInvites={invites}
+      />
     </DashboardShell>
   );
 }

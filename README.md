@@ -5,15 +5,50 @@ Role-based Institutional Academic & Campus Operations Web Application (`@cmdi.ed
 
 ---
 
-## Project Overview
-The **CMDI Campus Portal** streamlines academic scheduling, student enrollment, daily attendance monitoring, grading, faculty evaluations, scholarship processing, and campus operations across four role-guarded workspaces (**Admin**, **Staff**, **Teacher**, and **Student**). Built with React 19, TypeScript, Tailwind CSS v4, Vite 8, and Google Firebase (Authentication & Cloud Firestore).
+## Project Team & Contributors
 
-### Key Features
-- **Role-Based Access Control (`AuthPortal` & `AuthContext`):** Enforces `@cmdi.edu.ph` institutional credentials with dedicated routes (`#/dashboard/admin`, `#/dashboard/staff`, `#/dashboard/teacher`, `#/dashboard/student`), Admin-provisioned Staff/Teacher role invites, and Student self-registration.
-- **Weekly Schedule Board (`WeeklyScheduleBoard`):** Interactive 7-day, 30-minute interval timetable (`7:00 AM – 7:30 PM`) across 5 campus buildings and 75 rooms (`Building 1–5 - Room 1–15`) with live room and teacher double-booking detection.
-- **Annual Attendance Calendar (`AnnualAttendanceCalendar`):** Jan–Dec attendance matrix filterable by year and subject, plus one-click `Mark All Present` batch recording for faculty.
-- **Grades, Term GPA & Teacher Evaluations (`TeacherRatingStars`):** Real-time gradebook updates, 4.0-scale Term GPA calculation, and course-verified 5-criteria teacher ratings.
-- **Scholarship & Campus Operations Workflows:** End-to-end scholarship applications with compressed document attachments and Registrar/Facilities/IT work-order queues.
+| Name | Assigned Role | Responsibilities |
+| :--- | :--- | :--- |
+| **Johnhedrick** | **Project Leader** | Overall project coordination, system architecture direction, milestone delivery, and repository stewardship |
+| **Jaiven Burgos** | **UI/UX Designer** | Interface architecture, institutional design system, responsive dashboard layouts, and role-specific user workflows |
+| **Ralp Benedic** | **QA & Testing Lead** | Functional validation, cross-role test case execution, edge-case verification, and security rule regression testing |
+
+---
+
+## Project Overview
+The **CMDI Campus Portal** streamlines academic scheduling, student enrollment, daily attendance monitoring, grading, faculty evaluations, scholarship processing, bulk CSV directory management, and campus operations across four role-guarded workspaces (**Admin**, **Staff**, **Teacher**, and **Student**).
+
+---
+
+## Technology Stack
+
+| Layer | Technologies & Versions |
+| :--- | :--- |
+| **Frontend UI** | React `19.0.1`, React DOM `19.0.1`, TypeScript (`~7.0.2`) |
+| **Styling & Icons** | Tailwind CSS v4 (`@tailwindcss/vite` `4.3.3`), Lucide React (`0.546.0`), Motion (`12.23.24`) |
+| **Build & Tooling** | Vite `8.3.0`, `@vitejs/plugin-react` `6.1.1`, `tsx` `4.21.0` |
+| **Authentication** | Firebase Authentication (Google Sign-In & Email/Password with `@cmdi.edu.ph` domain enforcement) |
+| **Database & Security** | Cloud Firestore (`firebase` `13.4.0`), `firestore.rules`, `firebase-blueprint.json`, `@firebase/eslint-plugin-security-rules` |
+| **Resilient Storage** | Local workspace store (`localStorage` fallback for offline/local evaluation) |
+
+---
+
+## Product Facts & Engineering Highlights
+- **Four Role-Guarded Workspaces:** Enforces strict institutional domain checks (`@cmdi.edu.ph`) with dedicated hash routes (`#/dashboard/admin`, `#/dashboard/staff`, `#/dashboard/teacher`, `#/dashboard/student`), Admin-provisioned Staff/Teacher invitations, and Student self-registration.
+- **Hardened Cloud Firestore Rules:** Secures 10 Firestore collections and subcollections with schema allowlists, bounded string/integer validation, server-side timestamps, and isolated PII storage (`users/{uid}/private/info`) restricted to the account owner and Administrators.
+- **75-Room Interactive Weekly Timetable:** Schedules classes across **5 campus buildings** (`Building 1`–`Building 5`, 15 rooms each) over a **Monday–Sunday**, 30-minute interval grid (`7:00 AM – 7:30 PM`) with automated room and instructor double-booking detection.
+- **High-Scale Bulk CSV Import & Export:** Features an RFC-4180 CSV parser and two-phase chunked Firestore batch writer (`400` operations/batch) capable of importing **1,000+ student records** and **1,000+ teacher records**, paired with paginated Admin directory tables and one-click CSV exports.
+- **On-Device Media Compression:** Compresses profile photos and scholarship document attachments client-side via HTML5 Canvas (`<= 32 KB` payload ceiling) to eliminate external storage costs while keeping Firestore documents fast.
+- **Integrated Interactive User Manual:** Ships with a searchable, 7-chapter in-app User Manual accessible both before sign-in and from every role's navigation sidebar, complete with print/PDF export support.
+
+---
+
+## Key Features
+- **Accounts, Invitations & CSV Import (`AdminDashboard` & `AdminCsvImportModal`):** Provision Staff/Teacher accounts, manage user roles and statuses, download 1,000-row sample Student/Teacher CSVs, and bulk import rosters into Cloud Firestore.
+- **Weekly Schedule Board (`WeeklyScheduleBoard`):** Conflict-aware timetable visualization across all six CMDI college programs.
+- **Annual Attendance Calendar (`AnnualAttendanceCalendar`):** January–December attendance tracking filterable by academic year and course, plus one-click `Mark All Present` batch recording for faculty.
+- **Grades, Term GPA & Teacher Evaluations (`TeacherRatingStars`):** Real-time grade updates, 4.0-scale Term GPA calculation, and enrollment-verified 5-criteria teacher ratings.
+- **Scholarships & Campus Operations (`StaffDashboard` & `StudentDashboard`):** End-to-end scholarship applications with requirement attachments and Registrar/Facilities/IT work-order tracking queues.
 - **CSV Reporting (`exportUtils`):** RFC-4180 compliant UTF-8 CSV exports for attendance logs, gradebooks, and student academic records.
 
 ---

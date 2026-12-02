@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
+  BookOpen,
   Building2,
   ExternalLink,
   Eye,
@@ -9,6 +10,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { UserManualView } from './UserManualView';
 import {
   ADMIN_ACCOUNT_CONFIG,
   isValidInstitutionEmail,
@@ -45,6 +47,7 @@ export function AuthPortal({ initialMode }: { initialMode: AuthMode }) {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [adminLoading, setAdminLoading] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
+  const [showManual, setShowManual] = useState(false);
 
   useEffect(() => {
     setMode(initialMode);
@@ -55,6 +58,15 @@ export function AuthPortal({ initialMode }: { initialMode: AuthMode }) {
       setDisplayName(firebaseUser.displayName);
     }
   }, [needsProfileSetup, firebaseUser, displayName]);
+
+  useEffect(() => {
+    if (!showManual) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowManual(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showManual]);
 
   const switchMode = (nextMode: AuthMode) => {
     setMode(nextMode);
@@ -287,11 +299,23 @@ export function AuthPortal({ initialMode }: { initialMode: AuthMode }) {
             </form>
           ) : (
             <div>
-              <div className="mb-6">
-                <h2 className="font-display text-2xl font-semibold text-slate-900">
-                  {mode === 'signup' ? 'Student Sign Up' : 'Sign In to Portal'}
-                </h2>
-                <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
+              <div className="mb-6 flex items-start justify-between gap-4">
+                <div>
+                  <h2 className="font-display text-2xl font-semibold text-slate-900">
+                    {mode === 'signup' ? 'Student Sign Up' : 'Sign In to Portal'}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowManual(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-800 bg-blue-50/80 hover:bg-blue-100/80 border border-blue-200/80 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                >
+                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                  <span>User Manual</span>
+                </button>
+              </div>
+              <div className="mb-6 -mt-4">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   {mode === 'signup'
                     ? `Register a student account with your ${REQUIRED_EMAIL_DOMAIN} email. Staff and Teacher accounts are created by the Admin.`
                     : `Sign in with your ${REQUIRED_EMAIL_DOMAIN} email and password to open your role dashboard.`}
@@ -538,6 +562,23 @@ export function AuthPortal({ initialMode }: { initialMode: AuthMode }) {
           )}
         </div>
       </main>
+
+      {showManual && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="CMDI Campus Portal User Manual"
+          className="fixed inset-0 z-50 bg-[#F5F7FA] overflow-y-auto"
+        >
+          <div className="max-w-7xl mx-auto px-6 py-8 lg:px-8">
+            <UserManualView
+              defaultSection="setup"
+              onClose={() => setShowManual(false)}
+              closeLabel="Back to Sign In"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

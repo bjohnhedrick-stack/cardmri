@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Camera, LogOut, Menu, Pencil, X } from 'lucide-react';
+import { BookOpen, Camera, LogOut, Menu, Pencil, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { compressProfileImage, getInitials } from '../lib/imageUtils';
+import { UserManualView } from './UserManualView';
 import {
   ACCOUNT_TYPE_META,
   COLLEGE_PROGRAMS,
@@ -35,6 +36,7 @@ export function DashboardShell({
 }: DashboardShellProps) {
   const { profile, privateInfo, signOut, updateMyProfile } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showManual, setShowManual] = useState(false);
 
   // Edit profile modal state
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -73,8 +75,9 @@ export function DashboardShell({
   const isTeacher = profile.accountType === 'teacher';
   const isStudent = profile.accountType === 'student';
   const meta = ACCOUNT_TYPE_META[profile.accountType];
-  const activeLabel =
-    sections.find((s) => s.id === activeSection)?.label || 'Overview';
+  const activeLabel = showManual
+    ? 'User Manual'
+    : sections.find((s) => s.id === activeSection)?.label || 'Overview';
 
   const handlePhotoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -171,12 +174,13 @@ export function DashboardShell({
 
       <nav aria-label="Dashboard navigation" className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
         {sections.map(({ id, label, icon: Icon, badge }) => {
-          const isActive = activeSection === id;
+          const isActive = !showManual && activeSection === id;
           return (
             <button
               key={id}
               type="button"
               onClick={() => {
+                setShowManual(false);
                 onSelectSection(id);
                 setMobileMenuOpen(false);
               }}
@@ -200,6 +204,28 @@ export function DashboardShell({
             </button>
           );
         })}
+
+        <div className="pt-3 mt-3 border-t border-white/[0.08]">
+          <button
+            type="button"
+            onClick={() => {
+              setShowManual(true);
+              setMobileMenuOpen(false);
+            }}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 text-[13px] font-medium rounded-lg transition-colors duration-150 whitespace-nowrap ${
+              showManual
+                ? 'bg-white/12 text-white'
+                : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
+            }`}
+          >
+            <BookOpen
+              className={`w-4 h-4 shrink-0 ${
+                showManual ? 'text-blue-300' : 'text-slate-400'
+              }`}
+            />
+            <span className="truncate">User Manual</span>
+          </button>
+        </div>
       </nav>
 
       <div className="p-4 border-t border-white/[0.08] space-y-2.5">
@@ -257,7 +283,7 @@ export function DashboardShell({
   return (
     <div className="min-h-screen bg-[#F5F7FA] flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-[#0B1426] border-r border-slate-900/20 z-20">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-[#0B1426] border-r border-slate-900/20 z-20 print:hidden">
         {sidebarContent}
       </aside>
 
@@ -283,8 +309,8 @@ export function DashboardShell({
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
-        <header className="h-16 bg-white/95 backdrop-blur-sm border-b border-slate-200/80 px-6 lg:px-8 flex items-center justify-between gap-8 sticky top-0 z-10">
+      <div className="flex-1 lg:pl-64 print:pl-0 flex flex-col min-w-0">
+        <header className="h-16 bg-white/95 backdrop-blur-sm border-b border-slate-200/80 px-6 lg:px-8 flex items-center justify-between gap-8 sticky top-0 z-10 print:hidden">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -303,7 +329,7 @@ export function DashboardShell({
             </nav>
           </div>
 
-          {primaryAction && (
+          {primaryAction && !showManual && (
             <button
               type="button"
               onClick={primaryAction.onClick}
@@ -315,7 +341,15 @@ export function DashboardShell({
         </header>
 
         <main className="flex-1 px-6 py-8 lg:px-8 max-w-7xl w-full mx-auto">
-          {children}
+          {showManual ? (
+            <UserManualView
+              defaultSection={profile.accountType}
+              onClose={() => setShowManual(false)}
+              closeLabel={`Back to ${meta.shortTitle}`}
+            />
+          ) : (
+            children
+          )}
         </main>
       </div>
 

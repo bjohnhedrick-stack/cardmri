@@ -1057,4 +1057,121 @@ export const demoStoreActions = {
       ),
     });
   },
+
+  importAdminCsvData(payload: {
+    users?: UserProfile[];
+    privateInfos?: {
+      uid: string;
+      email: string;
+      personalGmail?: string;
+      contactNumber?: string;
+    }[];
+    courses: Course[];
+    enrollments: Enrollment[];
+    invites: RoleInvite[];
+    scholarships: Scholarship[];
+  }) {
+    const state = loadState();
+
+    const userMap = new Map(state.users.map((u) => [u.uid, u]));
+    let createdUsers = 0;
+    let updatedUsers = 0;
+    for (const u of payload.users || []) {
+      const existing = userMap.get(u.uid);
+      if (existing) {
+        updatedUsers++;
+        userMap.set(u.uid, { ...existing, ...u });
+      } else {
+        createdUsers++;
+        userMap.set(u.uid, u);
+      }
+    }
+
+    const nextPrivateDetails = { ...(state.privateDetails || {}) };
+    for (const priv of payload.privateInfos || []) {
+      if (priv.personalGmail || priv.contactNumber) {
+        nextPrivateDetails[priv.uid] = {
+          ...(nextPrivateDetails[priv.uid] || {}),
+          ...(priv.personalGmail ? { personalGmail: priv.personalGmail } : {}),
+          ...(priv.contactNumber ? { contactNumber: priv.contactNumber } : {}),
+        };
+      }
+    }
+
+    const courseMap = new Map(state.courses.map((c) => [c.id, c]));
+    let createdCourses = 0;
+    let updatedCourses = 0;
+    for (const c of payload.courses) {
+      if (courseMap.has(c.id)) {
+        updatedCourses++;
+        courseMap.set(c.id, { ...courseMap.get(c.id)!, ...c });
+      } else {
+        createdCourses++;
+        courseMap.set(c.id, c);
+      }
+    }
+
+    const enrollmentMap = new Map(state.enrollments.map((e) => [e.id, e]));
+    let createdEnrollments = 0;
+    let updatedEnrollments = 0;
+    for (const e of payload.enrollments) {
+      if (enrollmentMap.has(e.id)) {
+        updatedEnrollments++;
+        enrollmentMap.set(e.id, { ...enrollmentMap.get(e.id)!, ...e });
+      } else {
+        createdEnrollments++;
+        enrollmentMap.set(e.id, e);
+      }
+    }
+
+    const inviteMap = new Map(state.invites.map((i) => [i.id, i]));
+    let createdInvites = 0;
+    let updatedInvites = 0;
+    for (const inv of payload.invites) {
+      const existing = inviteMap.get(inv.id);
+      if (existing) {
+        updatedInvites++;
+        inviteMap.set(inv.id, {
+          ...existing,
+          ...inv,
+          status: existing.status === 'claimed' ? 'claimed' : inv.status,
+        });
+      } else {
+        createdInvites++;
+        inviteMap.set(inv.id, inv);
+      }
+    }
+
+    const scholarshipMap = new Map(state.scholarships.map((s) => [s.id, s]));
+    let createdScholarships = 0;
+    for (const sch of payload.scholarships) {
+      if (!scholarshipMap.has(sch.id)) {
+        createdScholarships++;
+        scholarshipMap.set(sch.id, sch);
+      }
+    }
+
+    saveState({
+      ...state,
+      users: Array.from(userMap.values()),
+      privateDetails: nextPrivateDetails,
+      courses: Array.from(courseMap.values()),
+      enrollments: Array.from(enrollmentMap.values()),
+      invites: Array.from(inviteMap.values()),
+      scholarships: Array.from(scholarshipMap.values()),
+    });
+
+    return {
+      createdUsers,
+      updatedUsers,
+      createdCourses,
+      updatedCourses,
+      createdEnrollments,
+      updatedEnrollments,
+      createdInvites,
+      updatedInvites,
+      createdScholarships,
+    };
+  },
 };
+
