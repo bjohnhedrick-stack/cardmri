@@ -24,12 +24,12 @@ The **CMDI Campus Portal** streamlines academic scheduling, student enrollment, 
 
 | Layer | Technologies & Versions |
 | :--- | :--- |
-| **Frontend UI** | React `19.0.1`, React DOM `19.0.1`, TypeScript (`~7.0.2`) |
-| **Styling & Icons** | Tailwind CSS v4 (`@tailwindcss/vite` `4.3.3`), Lucide React (`0.546.0`), Motion (`12.23.24`) |
-| **Build & Tooling** | Vite `8.3.0`, `@vitejs/plugin-react` `6.1.1`, `tsx` `4.21.0` |
-| **Authentication** | Firebase Authentication (Google Sign-In & Email/Password with `@cmdi.edu.ph` domain enforcement) |
-| **Database & Security** | Cloud Firestore (`firebase` `13.4.0`), `firestore.rules`, `firebase-blueprint.json`, `@firebase/eslint-plugin-security-rules` |
-| **Resilient Storage** | Local workspace store (`localStorage` fallback for offline/local evaluation) |
+| **Frontend UI** | React `19.0.1`, React DOM `19.0.1`, TypeScript (`~7.0.2`), Hash-based SPA Routing |
+| **Styling, Fonts & Icons** | Tailwind CSS v4 (`@tailwindcss/vite` `4.3.3`), Lucide React (`0.546.0`), Google Fonts (`Manrope`, `DM Sans`, `IBM Plex Mono`) |
+| **Build & Tooling** | Vite `8.3.0`, `@vitejs/plugin-react` `6.1.1`, TypeScript Compiler (`tsc`), `tsx` `4.21.0` |
+| **Authentication** | Firebase Authentication (`firebase` `13.4.0` — Google Sign-In & Email/Password with `@cmdi.edu.ph` enforcement) |
+| **Database & Security** | Cloud Firestore (`onSnapshot` real-time sync & `writeBatch`), `firestore.rules`, `firebase-blueprint.json`, ESLint + `@firebase/eslint-plugin-security-rules` |
+| **Client Media, CSV & Offline** | HTML5 Canvas API (client-side image compression), File/Blob APIs (RFC-4180 CSV parser & exporter), `localStorage` fallback (`demoStore.ts`) |
 
 ---
 
